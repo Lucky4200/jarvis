@@ -32,8 +32,8 @@ DEFAULTS: dict = {
         "max_record_s": 10,
         "no_speech_timeout_s": 4.0,
     },
-    "stt": {"model": "base.en", "device": "cpu", "compute_type": "int8", "beam_size": 1},  # cuda via config.yaml
-    "tts": {"engine": "kokoro", "kokoro_voice": "am_michael", "kokoro_speed": 1.0, "kokoro_device": "cpu",
+    "stt": {"model": "tiny", "device": "cpu", "compute_type": "int8", "beam_size": 1},  # cuda via config.yaml
+    "tts": {"engine": "edge", "edge_voice": "ur-PK-AsadNeural", "edge_hindi_voice": "hi-IN-MadhurNeural", "kokoro_voice": "am_michael", "kokoro_speed": 1.0, "kokoro_device": "cpu",
             "kokoro_model_gpu": "models/kokoro-v1.0.onnx",
             "kokoro_model": "models/kokoro-v1.0.int8.onnx", "kokoro_voices": "models/voices-v1.0.bin",
             "voice": "", "rate": 185, "volume": 1.0},

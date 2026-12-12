@@ -26,7 +26,7 @@ from safety import log  # noqa: E402
 
 CHUNK = 1280  # 80 ms at 16 kHz — what openWakeWord expects
 _WAKE_PREFIX = re.compile(r"^\W*((hey|hi|okay|ok|yo)\W+)?(jarvis|jervis|travis)\b\W*", re.I)
-CONFIRM_SUFFIX = "Should I go ahead? Say yes to confirm."
+CONFIRM_SUFFIX = "کیا میں آگے بڑھوں؟ تصدیق کے لیے ہاں کہیں۔"
 _HALLUCINATIONS = {"you", "thank you", "thanks for watching", "bye", "thank you for watching", ""}
 
 
@@ -467,7 +467,8 @@ class VoiceAssistant:
             audio, language=None, beam_size=self.beam, condition_on_previous_text=False,
             initial_prompt="Jarvis. Urdu, Hindi, Roman Urdu, English. پاکستان، اردو، ہندی، नमस्ते.")
         text = " ".join(s.text for s in segments).strip()
-        if re.sub(r"[^a-z ]", "", text.lower()).strip() in _HALLUCINATIONS:
+        ascii_text = re.sub(r"[^a-z ]", "", text.lower()).strip()
+        if ascii_text and ascii_text in _HALLUCINATIONS:
             return ""
         return text
 

@@ -134,6 +134,46 @@ class SapiEngine:
         return np.frombuffer(bytes(stream.GetData()), dtype=np.int16).astype(np.float32) / 32768.0
 
 
+class EdgeTTSEngine:
+    """Online neural TTS with Urdu and Hindi male voices."""
+    rate = 24000
+
+    def __init__(self, t: dict):
+        self.urdu_voice = t.get("edge_voice", "ur-PK-AsadNeural")
+        self.hindi_voice = t.get("edge_hindi_voice", "hi-IN-MadhurNeural")
+        self.volume = float(t.get("volume", 1.0))
+
+    def synth(self, text: str) -> np.ndarray:
+        import asyncio
+        import edge_tts
+        import miniaudio
+
+        # Urdu is rendered in Urdu script; Hindi in Devanagari.
+        if re.search(r"[\u0900-\u097F]", text):
+            voice = self.hindi_voice
+        elif re.search(r"[\u0600-\u06FF]", text):
+            voice = self.urdu_voice
+        else:
+            voice = self.urdu_voice
+
+        async def render() -> bytes:
+            chunks = []
+            communicate = edge_tts.Communicate(text, voice)
+            async for item in communicate.stream():
+                if item["type"] == "audio":
+                    chunks.append(item["data"])
+            return b"".join(chunks)
+
+        mp3 = asyncio.run(render())
+        decoded = miniaudio.decode(
+            mp3,
+            output_format=miniaudio.SampleFormat.FLOAT32,
+            nchannels=1,
+            sample_rate=self.rate,
+        )
+        return np.asarray(decoded.samples, dtype=np.float32) * self.volume
+
+
 class KokoroEngine:
     """Kokoro-82M neural voice via onnxruntime (offline, natural-sounding)."""
 
@@ -210,7 +250,13 @@ class Speaker:
     def __init__(self, cfg: dict):
         t = cfg["tts"]
         self.engine = None
-        if t.get("engine", "kokoro") == "kokoro":
+        engine_name = t.get("engine", "edge")
+        if engine_name == "edge":
+            try:
+                self.engine = EdgeTTSEngine(t)
+            except Exception as e:  # noqa: BLE001
+                log(f"Edge TTS unavailable, using Windows voice: {e!r}")
+        elif engine_name == "kokoro":
             try:
                 self.engine = KokoroEngine(t)
             except Exception as e:  # noqa: BLE001
@@ -343,7 +389,7 @@ class VoiceAssistant:
         if s["device"] == "cuda" and enable_cuda_dlls():
             try:
                 model = WhisperModel(s["model"], device="cuda", compute_type=s["compute_type"])
-                model.transcribe(np.zeros(16000, dtype=np.float32), language="en")  # fail now, not mid-sentence
+                model.transcribe(np.zeros(16000, dtype=np.float32), language=None)  # fail now, not mid-sentence
                 log(f"Whisper on cuda ({s['compute_type']})")
                 return model
             except Exception as e:  # noqa: BLE001
@@ -417,9 +463,9 @@ class VoiceAssistant:
         return np.concatenate(frames).astype(np.float32) / 32768.0
 
     def transcribe(self, audio: np.ndarray) -> str:
-        segments, _ = self.stt.transcribe(
-            audio, language="en", beam_size=self.beam, condition_on_previous_text=False,
-            initial_prompt="Jarvis, open Spotify, Chrome, desktop, documents, downloads, folder.")
+        segments, info = self.stt.transcribe(
+            audio, language=None, beam_size=self.beam, condition_on_previous_text=False,
+            initial_prompt="Jarvis. Urdu, Hindi, Roman Urdu, English. پاکستان، اردو، ہندی، नमस्ते.")
         text = " ".join(s.text for s in segments).strip()
         if re.sub(r"[^a-z ]", "", text.lower()).strip() in _HALLUCINATIONS:
             return ""

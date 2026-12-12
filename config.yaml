@@ -16,7 +16,7 @@ assistant:
   user_name: ""                 # optional, e.g. "Kofi" — Jarvis may use it
   music_app: spotify            # what "I feel like listening to music" opens
   address: sir                  # how Jarvis addresses you
-  wake_reply: "Yes, sir?"       # spoken when you say "Jarvis" and pause ("" = soft chime instead)
+  wake_reply: "جی، فرمائیے؟"       # spoken when you say "Jarvis" and pause ("" = soft chime instead)
 
 conversation:
   follow_up_window_s: 5         # after a reply, keep listening this long without the wake word (0 = off)

@@ -471,10 +471,13 @@ class VoiceAssistant:
         return np.concatenate(frames).astype(np.float32) / 32768.0
 
     def transcribe(self, audio: np.ndarray) -> str:
+        started = time.perf_counter()
         segments, info = self.stt.transcribe(
             audio, language=None, beam_size=self.beam, condition_on_previous_text=False,
+            vad_filter=True, vad_parameters={"min_silence_duration_ms": 350},
             initial_prompt="Jarvis. Urdu, Hindi, Roman Urdu, English. پاکستان، اردو، ہندی، नमस्ते.")
         text = " ".join(s.text for s in segments).strip()
+        log(f"STT: {time.perf_counter() - started:.1f}s")
         ascii_text = re.sub(r"[^a-z ]", "", text.lower()).strip()
         if ascii_text and ascii_text in _HALLUCINATIONS:
             return ""

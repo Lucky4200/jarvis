@@ -7,8 +7,8 @@ brain:
   openai_model: gpt-6-luna      # low-cost model with function calling
   gemini_model: gemini-3.5-flash-lite
   temperature: 0.4             # Gemini only (current OpenAI models reject it)
-  max_tool_rounds: 3            # max tool-call round trips per request
-  request_timeout_s: 20
+  max_tool_rounds: 2            # max tool-call round trips per request
+  request_timeout_s: 12
   memory_turns: 4               # shorter history = less context to process
   memory_reset_idle_s: 300      # forget conversation after 5 minutes idle
 
@@ -34,7 +34,7 @@ audio:
   sample_rate: 16000
   input_gain: 2.0               # software boost for quiet mics (your mic is quiet)
   silence_threshold: 0.006      # minimum RMS treated as speech (auto-raised in noisy rooms)
-  silence_duration_s: 1.0       # stop recording after this much silence
+  silence_duration_s: 0.6       # stop recording after this much silence
   max_record_s: 10
   no_speech_timeout_s: 4.0      # give up if you say nothing at all
 
@@ -48,7 +48,7 @@ tts:
   engine: edge                # kokoro (natural, offline neural) | sapi (Windows voices: robotic but instant)
   edge_voice: ur-PK-AsadNeural
   edge_hindi_voice: hi-IN-MadhurNeural
-  edge_rate: "+20%"             # faster speech; reduce to +10% if pronunciation suffers
+  edge_rate: "+25%"             # faster speech; reduce to +10% if pronunciation suffers
   kokoro_voice: am_michael      # American male: am_michael | am_puck | am_fenrir  (others: bm_george, af_heart...)
   kokoro_speed: 1.0             # 0.8 = slower, 1.2 = faster
   kokoro_device: cpu           # cuda (fast, smooth) | cpu (gaps between sentences on this CPU); falls back to cpu

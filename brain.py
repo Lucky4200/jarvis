@@ -96,6 +96,7 @@ class _Brain:
         """Process one user utterance. Never raises; returns a speakable reply."""
         history = self._history()
         self.last_error = False
+        started = time.perf_counter()
         try:
             reply, turn = self._run(text, history)
         except BrainError as e:
@@ -110,6 +111,7 @@ class _Brain:
         self.turns = self.turns[-self.memory_turns:]
         self.last_used = time.monotonic()
         reply = clean_for_speech(reply) or "Done."
+        log(f"AI total: {time.perf_counter() - started:.1f}s")
         log(f"USER: {text}  |  JARVIS: {reply}")
         return reply
 
@@ -200,14 +202,23 @@ class GeminiBrain(_Brain):
 
     def _run(self, text, history):
         types = self.types
-        config = types.GenerateContentConfig(
+        # Minimal thinking is the fastest setting for this short voice assistant.
+        thinking_type = getattr(types, "ThinkingConfig", None)
+        level_type = getattr(types, "ThinkingLevel", None)
+        config_args = dict(
             system_instruction=self._system(), tools=[self.tool], temperature=self.temperature,
-            max_output_tokens=120,
+            max_output_tokens=80,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
+        if thinking_type is not None:
+            config_args["thinking_config"] = thinking_type(
+                thinking_level=getattr(level_type, "MINIMAL", "MINIMAL"))
+        config = types.GenerateContentConfig(**config_args)
         turn: list = [types.Content(role="user", parts=[types.Part.from_text(text=text)])]
         try:
-            for _ in range(self.max_rounds):
+            for round_index in range(self.max_rounds):
+                request_started = time.perf_counter()
                 resp = self.client.models.generate_content(model=self.model, contents=history + turn, config=config)
+                log(f"GEMINI request {round_index + 1}: {time.perf_counter() - request_started:.1f}s")
                 if not resp.candidates or not resp.candidates[0].content:
                     raise BrainError("The AI returned an empty answer. Please try again.")
                 turn.append(resp.candidates[0].content)  # keeps thought signatures intact

@@ -144,7 +144,7 @@ class OpenAIBrain(_Brain):
         # No temperature: current OpenAI models reject it.
         return self.client.responses.create(
             model=self.model, instructions=self._system(), input=items,
-            tools=self.tools, store=False, max_output_tokens=400)
+            tools=self.tools, store=False, max_output_tokens=180)
 
     def _run(self, text, history):
         o = self.openai

@@ -7,7 +7,7 @@ brain:
   openai_model: gpt-6-luna      # low-cost model with function calling
   gemini_model: gemini-3.5-flash-lite
   temperature: 0.4             # Gemini only (current OpenAI models reject it)
-  max_tool_rounds: 5            # max tool-call round trips per request
+  max_tool_rounds: 3            # max tool-call round trips per request
   request_timeout_s: 20
   memory_turns: 10              # conversation turns kept
   memory_reset_idle_s: 300      # forget conversation after 5 minutes idle

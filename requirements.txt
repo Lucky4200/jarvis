@@ -3,6 +3,8 @@ PyYAML>=6.0
 numpy>=1.26,<3
 
 # Voice
+edge-tts>=7.0.0
+miniaudio>=1.60
 sounddevice>=0.4.6
 openwakeword>=0.6.0
 onnxruntime>=1.17

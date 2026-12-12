@@ -142,36 +142,40 @@ class EdgeTTSEngine:
         self.urdu_voice = t.get("edge_voice", "ur-PK-AsadNeural")
         self.hindi_voice = t.get("edge_hindi_voice", "hi-IN-MadhurNeural")
         self.volume = float(t.get("volume", 1.0))
+        self.rate_percent = str(t.get("edge_rate", "+20%"))
 
     def synth(self, text: str) -> np.ndarray:
         import asyncio
         import edge_tts
         import miniaudio
 
-        # Urdu is rendered in Urdu script; Hindi in Devanagari.
+        # Choose voice from the script returned by the language-aware brain.
         if re.search(r"[\u0900-\u097F]", text):
             voice = self.hindi_voice
-        elif re.search(r"[\u0600-\u06FF]", text):
-            voice = self.urdu_voice
         else:
             voice = self.urdu_voice
 
         async def render() -> bytes:
             chunks = []
-            communicate = edge_tts.Communicate(text, voice)
+            communicate = edge_tts.Communicate(text, voice, rate=self.rate_percent)
             async for item in communicate.stream():
                 if item["type"] == "audio":
                     chunks.append(item["data"])
             return b"".join(chunks)
 
         mp3 = asyncio.run(render())
+        if not mp3:
+            raise RuntimeError("Edge TTS returned no audio")
         decoded = miniaudio.decode(
             mp3,
             output_format=miniaudio.SampleFormat.FLOAT32,
             nchannels=1,
             sample_rate=self.rate,
         )
-        return np.asarray(decoded.samples, dtype=np.float32) * self.volume
+        samples = np.asarray(decoded.samples, dtype=np.float32)
+        if samples.size == 0:
+            raise RuntimeError("Edge TTS decoded empty audio")
+        return samples * self.volume
 
 
 class KokoroEngine:
@@ -276,7 +280,11 @@ class Speaker:
         except Exception as e:  # noqa: BLE001
             if self.engine is self.fallback:
                 raise
-            log(f"TTS error, using fallback voice: {e!r}")
+            # Never silently read Urdu/Hindi with an unrelated English SAPI voice.
+            if re.search(r"[\u0600-\u06FF\u0900-\u097F]", text):
+                log(f"Neural Urdu/Hindi TTS failed; refusing wrong-language fallback: {e!r}")
+                raise
+            log(f"TTS error, using Windows fallback voice: {e!r}")
             audio = self._resample(self.fallback.synth(text), self.fallback.rate)
         if len(text) <= 40 and len(self.cache) < 50:
             self.cache[text] = audio
@@ -311,10 +319,10 @@ class Speaker:
                 log(f"TTS error: {e!r}")
             ready.put(None)
 
-        if isinstance(self.engine, KokoroEngine):  # onnxruntime is fine on another thread
-            threading.Thread(target=produce, daemon=True).start()
-        else:  # SAPI must stay on this thread (and is fast anyway)
+        if isinstance(self.engine, SapiEngine):  # SAPI/COM is thread-bound
             produce()
+        else:  # Edge network synthesis and Kokoro inference must not block playback startup
+            threading.Thread(target=produce, daemon=True).start()
 
         def interrupted() -> bool:
             return self.stop_flag.is_set() or bool(should_stop and should_stop())

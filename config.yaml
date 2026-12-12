@@ -9,7 +9,7 @@ brain:
   temperature: 0.4             # Gemini only (current OpenAI models reject it)
   max_tool_rounds: 3            # max tool-call round trips per request
   request_timeout_s: 20
-  memory_turns: 10              # conversation turns kept
+  memory_turns: 4               # shorter history = less context to process
   memory_reset_idle_s: 300      # forget conversation after 5 minutes idle
 
 assistant:

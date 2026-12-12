@@ -202,7 +202,7 @@ class GeminiBrain(_Brain):
         types = self.types
         config = types.GenerateContentConfig(
             system_instruction=self._system(), tools=[self.tool], temperature=self.temperature,
-            max_output_tokens=400,
+            max_output_tokens=120,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
         turn: list = [types.Content(role="user", parts=[types.Part.from_text(text=text)])]
         try:

@@ -48,6 +48,7 @@ tts:
   engine: edge                # kokoro (natural, offline neural) | sapi (Windows voices: robotic but instant)
   edge_voice: ur-PK-AsadNeural
   edge_hindi_voice: hi-IN-MadhurNeural
+  edge_rate: "+20%"             # faster speech; reduce to +10% if pronunciation suffers
   kokoro_voice: am_michael      # American male: am_michael | am_puck | am_fenrir  (others: bm_george, af_heart...)
   kokoro_speed: 1.0             # 0.8 = slower, 1.2 = faster
   kokoro_device: cpu           # cuda (fast, smooth) | cpu (gaps between sentences on this CPU); falls back to cpu

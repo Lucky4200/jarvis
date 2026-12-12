@@ -3,7 +3,7 @@
 #   GEMINI_API_KEY   (for brain.provider: gemini)
 
 brain:
-  provider: openai              # openai | gemini
+  provider: gemini              # openai | gemini
   openai_model: gpt-6-luna      # low-cost model with function calling
   gemini_model: gemini-3.5-flash-lite
   temperature: 0.4             # Gemini only (current OpenAI models reject it)
@@ -39,16 +39,18 @@ audio:
   no_speech_timeout_s: 4.0      # give up if you say nothing at all
 
 stt:
-  model: base.en
-  device: cuda                  # cuda (GTX 1070: ~0.1 s per command) | cpu (~1.3 s); falls back to cpu automatically
+  model: tiny
+  device: cpu                  # cuda (GTX 1070: ~0.1 s per command) | cpu (~1.3 s); falls back to cpu automatically
   compute_type: int8            # int8 works on both; don't use float16 on a GTX 10xx
   beam_size: 1
 
 tts:
-  engine: kokoro                # kokoro (natural, offline neural) | sapi (Windows voices: robotic but instant)
+  engine: edge                # kokoro (natural, offline neural) | sapi (Windows voices: robotic but instant)
+  edge_voice: ur-PK-AsadNeural
+  edge_hindi_voice: hi-IN-MadhurNeural
   kokoro_voice: am_michael      # American male: am_michael | am_puck | am_fenrir  (others: bm_george, af_heart...)
   kokoro_speed: 1.0             # 0.8 = slower, 1.2 = faster
-  kokoro_device: cuda           # cuda (fast, smooth) | cpu (gaps between sentences on this CPU); falls back to cpu
+  kokoro_device: cpu           # cuda (fast, smooth) | cpu (gaps between sentences on this CPU); falls back to cpu
   kokoro_model_gpu: models/kokoro-v1.0.onnx
   kokoro_model: models/kokoro-v1.0.int8.onnx
   kokoro_voices: models/voices-v1.0.bin
